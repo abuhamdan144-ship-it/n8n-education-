@@ -1,0 +1,928 @@
+{
+  "name": "Daily YouTube + Instagram Reel \u2014 100% Free (Gemini)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "mode": "everyDay"
+            }
+          ]
+        }
+      },
+      "id": "1",
+      "name": "Daily 8am Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.feedburner.com/entrepreneur/latest",
+        "options": {}
+      },
+      "id": "2",
+      "name": "Fetch RSS Content",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const xml = $input.item.json.data || '';\nconst getTag = (str, tag) => {\n  const m = str.match(new RegExp('<' + tag + '[^>]*><!\\\\[CDATA\\\\[([\\\\s\\\\S]*?)\\\\]\\\\]><\\/' + tag + '>')) ||\n             str.match(new RegExp('<' + tag + '[^>]*>([^<]*)<\\/' + tag + '>'));\n  return m ? m[1].trim() : '';\n};\nconst itemMatch = xml.match(/<item[^>]*>([\\s\\S]*?)<\\/item>/i);\nlet source = 'Top 3 freelancing skills that pay well in 2025: digital marketing, AI tools, and content creation. Learn these free and earn online.';\nif (itemMatch) {\n  const item = itemMatch[1];\n  const title = getTag(item, 'title');\n  const desc = getTag(item, 'description').replace(/<[^>]+>/g, '').substring(0, 500);\n  if (title) source = title + '. ' + desc;\n}\nreturn [{ json: { source } }];"
+      },
+      "id": "3",
+      "name": "Parse RSS Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=YOUR_GEMINI_API_KEY",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={\"contents\":[{\"parts\":[{\"text\":\"You are a YouTube script writer for a faceless educational channel about freelancing and digital marketing.\\n\\nBased on this content: {{ $('Parse RSS Content').item.json.source }}\\n\\nWrite a 90-second YouTube script.\\nStructure:\\n- Hook: 1 surprising fact or question (10 sec)\\n- Main lesson: 3 key points (60 sec)\\n- CTA: Subscribe for free daily skills! (20 sec)\\nRules: Simple English, motivational tone, max 200 words. Return ONLY the script.\"}]}],\"generationConfig\":{\"temperature\":0.8,\"maxOutputTokens\":500}}",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Gemini YouTube Script",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const script = $json.candidates[0].content.parts[0].text;\nreturn [{ json: { script } }];"
+      },
+      "id": "5",
+      "name": "Extract YouTube Script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=YOUR_GEMINI_API_KEY",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={\"contents\":[{\"parts\":[{\"text\":\"Based on this YouTube script:\\n{{ $('Extract YouTube Script').item.json.script }}\\n\\nWrite a 30-second Instagram Reel script.\\nStructure:\\n- Line 1: Shocking hook question (5 sec)\\n- Lines 2-4: 3 punchy tips with 1 emoji each (15 sec)\\n- Line 5: Full free guide on YouTube - link in bio! (10 sec)\\nRules: Max 80 words, punchy, create curiosity. Return ONLY the script.\"}]}],\"generationConfig\":{\"temperature\":0.9,\"maxOutputTokens\":200}}",
+        "options": {}
+      },
+      "id": "6",
+      "name": "Gemini Reel Script",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const reelScript = $json.candidates[0].content.parts[0].text;\nreturn [{ json: { reelScript } }];"
+      },
+      "id": "7",
+      "name": "Extract Reel Script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=YOUR_GEMINI_API_KEY",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={\"contents\":[{\"parts\":[{\"text\":\"Based on this YouTube script:\\n{{ $('Extract YouTube Script').item.json.script }}\\n\\nGenerate:\\nTITLE: (max 60 chars, curiosity-driven)\\nDESCRIPTION: (100 words, with keywords, freelancing digital marketing)\\nTAGS: freelancing,digital marketing,ai tools,make money online,free course,online business,passive income,learn free,skills,youtube\\n\\nReturn ONLY the formatted output above.\"}]}],\"generationConfig\":{\"temperature\":0.7,\"maxOutputTokens\":300}}",
+        "options": {}
+      },
+      "id": "8",
+      "name": "Gemini Video Metadata",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.candidates[0].content.parts[0].text;\nconst title = (raw.match(/TITLE:\\s*(.+)/) || [])[1]?.trim() || ('Freelancing Tips ' + new Date().toDateString());\nconst desc = (raw.match(/DESCRIPTION:\\s*([\\s\\S]*?)(?=TAGS:|$)/) || [])[1]?.trim() || 'Learn freelancing and digital marketing for free. Subscribe for daily tips!';\nconst tags = (raw.match(/TAGS:\\s*(.+)/) || [])[1]?.trim() || 'freelancing,digital marketing,ai tools';\nreturn [{ json: { title, desc, tags } }];"
+      },
+      "id": "9",
+      "name": "Extract Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://texttospeech.googleapis.com/v1/text:synthesize?key=YOUR_GOOGLE_TTS_API_KEY",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={\"input\":{\"text\":\"{{ $('Extract YouTube Script').item.json.script }}\"},\"voice\":{\"languageCode\":\"en-US\",\"name\":\"en-US-Neural2-D\",\"ssmlGender\":\"MALE\"},\"audioConfig\":{\"audioEncoding\":\"MP3\",\"speakingRate\":1.05}}",
+        "options": {}
+      },
+      "id": "10",
+      "name": "Google TTS YouTube Audio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://texttospeech.googleapis.com/v1/text:synthesize?key=YOUR_GOOGLE_TTS_API_KEY",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={\"input\":{\"text\":\"{{ $('Extract Reel Script').item.json.reelScript }}\"},\"voice\":{\"languageCode\":\"en-US\",\"name\":\"en-US-Neural2-F\",\"ssmlGender\":\"FEMALE\"},\"audioConfig\":{\"audioEncoding\":\"MP3\",\"speakingRate\":1.15}}",
+        "options": {}
+      },
+      "id": "11",
+      "name": "Google TTS Reel Audio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b64 = $json.audioContent;\nconst filename = 'yt-audio-' + Date.now() + '.mp3';\nconst buf = Buffer.from(b64, 'base64');\nconst binary = await this.helpers.prepareBinaryData(buf, filename, 'audio/mpeg');\nreturn [{ json: { filename }, binary: { data: binary } }];"
+      },
+      "id": "12",
+      "name": "Decode YouTube Audio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b64 = $json.audioContent;\nconst filename = 'reel-audio-' + Date.now() + '.mp3';\nconst buf = Buffer.from(b64, 'base64');\nconst binary = await this.helpers.prepareBinaryData(buf, filename, 'audio/mpeg');\nreturn [{ json: { filename }, binary: { data: binary } }];"
+      },
+      "id": "13",
+      "name": "Decode Reel Audio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "name": "={{ $json.filename }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "MyDrive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root"
+        },
+        "options": {}
+      },
+      "id": "14",
+      "name": "Save YouTube Audio Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1780,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "name": "={{ $json.filename }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "MyDrive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root"
+        },
+        "options": {}
+      },
+      "id": "15",
+      "name": "Save Reel Audio Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1780,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.pexels.com/videos/search?query=digital+marketing+freelancing&per_page=1&orientation=landscape",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "YOUR_PEXELS_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "16",
+      "name": "Pexels YouTube Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.pexels.com/videos/search?query=success+motivation+laptop&per_page=1&orientation=portrait",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "YOUR_PEXELS_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "17",
+      "name": "Pexels Reel Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const yt = $('Pexels YouTube Video').item.json;\nconst reel = $('Pexels Reel Video').item.json;\nconst getUrl = (v) => {\n  const files = v.videos?.[0]?.video_files || [];\n  return (files.find(f => f.quality === 'hd') || files.find(f => f.quality === 'sd') || files[0])?.link || '';\n};\nreturn [{ json: { ytVideoUrl: getUrl(yt), reelVideoUrl: getUrl(reel) } }];"
+      },
+      "id": "18",
+      "name": "Extract Video URLs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.creatomate.com/v1/renders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_CREATOMATE_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={\"source\":{\"output_format\":\"mp4\",\"width\":1920,\"height\":1080,\"duration\":90,\"elements\":[{\"type\":\"video\",\"source\":\"{{ $('Extract Video URLs').item.json.ytVideoUrl }}\",\"volume\":\"0%\",\"fit\":\"cover\"},{\"type\":\"audio\",\"source\":\"{{ $('Save YouTube Audio Drive').item.json.webContentLink }}\",\"volume\":\"100%\"},{\"type\":\"text\",\"text\":\"{{ $('Extract YouTube Script').item.json.script.substring(0,80) }}\",\"y\":\"85%\",\"width\":\"90%\",\"x_alignment\":\"50%\",\"font_size\":\"5 vmin\",\"font_weight\":\"700\",\"fill_color\":\"#FFFFFF\",\"background_color\":\"rgba(0,0,0,0.6)\"}]}}",
+        "options": {}
+      },
+      "id": "19",
+      "name": "Creatomate Render YouTube",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.creatomate.com/v1/renders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_CREATOMATE_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={\"source\":{\"output_format\":\"mp4\",\"width\":1080,\"height\":1920,\"duration\":30,\"elements\":[{\"type\":\"video\",\"source\":\"{{ $('Extract Video URLs').item.json.reelVideoUrl }}\",\"volume\":\"0%\",\"fit\":\"cover\"},{\"type\":\"audio\",\"source\":\"{{ $('Save Reel Audio Drive').item.json.webContentLink }}\",\"volume\":\"100%\"},{\"type\":\"text\",\"text\":\"{{ $('Extract Reel Script').item.json.reelScript.substring(0,80) }}\",\"y\":\"80%\",\"width\":\"90%\",\"x_alignment\":\"50%\",\"font_size\":\"6 vmin\",\"font_weight\":\"700\",\"fill_color\":\"#FFFFFF\",\"background_color\":\"rgba(0,0,0,0.65)\"},{\"type\":\"text\",\"text\":\"Link in Bio for Full Free Guide!\",\"y\":\"92%\",\"width\":\"90%\",\"x_alignment\":\"50%\",\"font_size\":\"4 vmin\",\"fill_color\":\"#FFD700\"}]}}",
+        "options": {}
+      },
+      "id": "20",
+      "name": "Creatomate Render Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 60,
+        "unit": "seconds"
+      },
+      "id": "21",
+      "name": "Wait 60s Render",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.creatomate.com/v1/renders/' + $('Creatomate Render YouTube').item.json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_CREATOMATE_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "22",
+      "name": "Get YouTube Render URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.creatomate.com/v1/renders/' + $('Creatomate Render Reel').item.json.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_CREATOMATE_API_KEY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "23",
+      "name": "Get Reel Render URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "title": "={{ $('Extract Metadata').item.json.title }}",
+        "categoryId": "27",
+        "description": "={{ $('Extract Metadata').item.json.desc }}",
+        "tags": "={{ $('Extract Metadata').item.json.tags }}",
+        "privacyStatus": "public",
+        "videoUrl": "={{ $('Get YouTube Render URL').item.json.url }}"
+      },
+      "id": "24",
+      "name": "Upload to YouTube",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        2660,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/YOUR_IG_USER_ID/media",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "media_type",
+              "value": "REELS"
+            },
+            {
+              "name": "video_url",
+              "value": "={{ $('Get Reel Render URL').item.json.url }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Extract Reel Script').item.json.reelScript }}\n\nFull free guide on YouTube - Link in bio!\n\n#freelancing #digitalmarketing #aitools #makemoneyonline #learnfree #freecourse #onlinebusiness #passiveincome #youtubetips #skillsforlife"
+            },
+            {
+              "name": "access_token",
+              "value": "YOUR_INSTAGRAM_ACCESS_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "25",
+      "name": "Instagram Create Container",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2660,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "26",
+      "name": "Wait 30s Instagram",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/YOUR_IG_USER_ID/media_publish",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('Instagram Create Container').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "YOUR_INSTAGRAM_ACCESS_TOKEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "27",
+      "name": "Instagram Publish Reel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3100,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL@gmail.com",
+        "subject": "=Daily Content Posted {{ new Date().toDateString() }}",
+        "emailType": "text",
+        "message": "=Your daily automation ran!\n\nYouTube: UPLOADED\nTitle: {{ $('Extract Metadata').item.json.title }}\n\nInstagram Reel: POSTED\n\nDate: {{ new Date().toDateString() }}\nTotal cost: $0.00\n\n- n8n Bot"
+      },
+      "id": "28",
+      "name": "Gmail Notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3320,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Daily 8am Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch RSS Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch RSS Content": {
+      "main": [
+        [
+          {
+            "node": "Parse RSS Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse RSS Content": {
+      "main": [
+        [
+          {
+            "node": "Gemini YouTube Script",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pexels YouTube Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini YouTube Script": {
+      "main": [
+        [
+          {
+            "node": "Extract YouTube Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract YouTube Script": {
+      "main": [
+        [
+          {
+            "node": "Gemini Reel Script",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Gemini Video Metadata",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google TTS YouTube Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Reel Script": {
+      "main": [
+        [
+          {
+            "node": "Extract Reel Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Reel Script": {
+      "main": [
+        [
+          {
+            "node": "Google TTS Reel Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Video Metadata": {
+      "main": [
+        [
+          {
+            "node": "Extract Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Metadata": {
+      "main": [
+        [
+          {
+            "node": "Creatomate Render YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google TTS YouTube Audio": {
+      "main": [
+        [
+          {
+            "node": "Decode YouTube Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google TTS Reel Audio": {
+      "main": [
+        [
+          {
+            "node": "Decode Reel Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decode YouTube Audio": {
+      "main": [
+        [
+          {
+            "node": "Save YouTube Audio Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decode Reel Audio": {
+      "main": [
+        [
+          {
+            "node": "Save Reel Audio Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save YouTube Audio Drive": {
+      "main": [
+        [
+          {
+            "node": "Creatomate Render YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Reel Audio Drive": {
+      "main": [
+        [
+          {
+            "node": "Creatomate Render Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pexels YouTube Video": {
+      "main": [
+        [
+          {
+            "node": "Pexels Reel Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pexels Reel Video": {
+      "main": [
+        [
+          {
+            "node": "Extract Video URLs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Video URLs": {
+      "main": [
+        [
+          {
+            "node": "Creatomate Render YouTube",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Creatomate Render Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Creatomate Render YouTube": {
+      "main": [
+        [
+          {
+            "node": "Wait 60s Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Creatomate Render Reel": {
+      "main": [
+        [
+          {
+            "node": "Wait 60s Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 60s Render": {
+      "main": [
+        [
+          {
+            "node": "Get YouTube Render URL",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Reel Render URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get YouTube Render URL": {
+      "main": [
+        [
+          {
+            "node": "Upload to YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reel Render URL": {
+      "main": [
+        [
+          {
+            "node": "Instagram Create Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to YouTube": {
+      "main": [
+        [
+          {
+            "node": "Gmail Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Create Container": {
+      "main": [
+        [
+          {
+            "node": "Wait 30s Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30s Instagram": {
+      "main": [
+        [
+          {
+            "node": "Instagram Publish Reel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Publish Reel": {
+      "main": [
+        [
+          {
+            "node": "Gmail Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "pinData": {}
+}
